@@ -4,6 +4,12 @@ An Android app for colleges to manage **attendance, marks, assignments, timetabl
 
 > Built during my **Mobile Application Development internship at V2V, Kalyan (July - October 2025)**, team *Smart Trackers*.
 
+## 📥 Download APK
+
+[**Download EduTrack v1.0 (APK)**](https://github.com/sayyedshayan09/edutrack/raw/main/apk/EduTrack-v1.0.apk)
+
+Open the file on an Android phone (Android 7.0+) and allow "Install unknown apps" when asked. This is a debug build for demo purposes.
+
 ## ✨ Features
 
 | Module | Student | Faculty / Admin |
