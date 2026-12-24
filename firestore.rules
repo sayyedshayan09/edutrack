@@ -1,0 +1,98 @@
+rules_version = '2';
+
+// Edu Track - Firestore security rules
+// Firebase Console -> Firestore Database -> Rules -> purana code hatao -> ye pura paste karo -> Publish
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasProfile() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // Faculty ya Admin
+    function isStaff() {
+      return hasProfile() && myProfile().role in ['faculty', 'admin'];
+    }
+
+    function isAdmin() {
+      return hasProfile() && myProfile().role == 'admin';
+    }
+
+    function myEmail() {
+      return request.auth.token.email;
+    }
+
+    // users/{uid}: name, email, role, rollNo, course
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isStaff());
+      // Naya account sirf "student" role ke saath ban sakta hai
+      allow create: if signedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.role == 'student';
+      // User apni profile badal sakta hai lekin apna role nahi. Admin kisi ka bhi role badal sakta hai.
+      allow update: if signedIn()
+                    && ((request.auth.uid == userId
+                         && request.resource.data.role == resource.data.role)
+                        || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Attendance: student sirf apni, staff sab
+    match /attendance/{docId} {
+      allow read: if isStaff()
+                  || (signedIn() && resource.data.studentEmail == myEmail());
+      allow write: if isStaff();
+    }
+
+    // Marks: student sirf apne, staff sab
+    match /marks/{docId} {
+      allow read: if isStaff()
+                  || (signedIn() && resource.data.studentEmail == myEmail());
+      allow write: if isStaff();
+    }
+
+    // Assignments, Timetable, Notices: sab signed-in users padh sakte hain, sirf staff likh sakta hai
+    match /assignments/{docId} {
+      allow read: if signedIn();
+      allow write: if isStaff();
+    }
+
+    match /timetable/{docId} {
+      allow read: if signedIn();
+      allow write: if isStaff();
+    }
+
+    match /notices/{docId} {
+      allow read: if signedIn();
+      allow write: if isStaff();
+    }
+
+    // Leave: student apni request bana sakta hai (status Pending), staff approve/reject karta hai
+    match /leaves/{docId} {
+      allow read: if isStaff()
+                  || (signedIn() && resource.data.studentUid == request.auth.uid);
+      allow create: if signedIn()
+                    && request.resource.data.studentUid == request.auth.uid
+                    && request.resource.data.status == 'Pending';
+      allow update, delete: if isStaff();
+    }
+
+    // Purana demo collection (app ab isko use nahi karti)
+    match /students/{docId} {
+      allow read: if signedIn();
+      allow write: if isStaff();
+    }
+
+    // Baaki sab band (koi rule match nahi hua to access denied)
+  }
+}
